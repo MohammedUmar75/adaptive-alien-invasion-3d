@@ -640,7 +640,7 @@ test('Homing missile fire-control locks strictly one threat at once, steers prop
   assert.equal(DEFAULT_KEY_BINDINGS.missileLock, 'KeyE');
 
   // Uploaded Main Menu soundtrack plays strictly in 'title' phase and NEVER during gameplay
-  assert.equal(MAIN_MENU_MUSIC_URL, '/assets/aistudio/Perimeter_Breached_51ee4be7.mp3');
+  assert.equal(MAIN_MENU_MUSIC_URL, '/assets/audio/Perimeter_Breached_51ee4be7.mp3');
   assert.equal(shouldPlayMainMenuTrack({ phase: 'title', muted: false, musicEnabled: true }), true);
   assert.equal(shouldPlayMainMenuTrack({ phase: 'title', muted: true, musicEnabled: true }), false);
   assert.equal(shouldPlayMainMenuTrack({ phase: 'title', muted: false, musicEnabled: false }), false);
@@ -651,7 +651,7 @@ test('Homing missile fire-control locks strictly one threat at once, steers prop
   assert.equal(shouldPlayMainMenuTrack({ phase: 'gameover', muted: false, musicEnabled: true }), false);
 
   // Uploaded Gameplay soundtrack plays during active gameplay and NEVER on the main menu
-  assert.equal(GAMEPLAY_MUSIC_URL, '/assets/aistudio/Ostinato_of_Engagement_4623da2a.mp3');
+  assert.equal(GAMEPLAY_MUSIC_URL, '/assets/audio/Ostinato_of_Engagement_4623da2a.mp3');
   assert.equal(shouldPlayGameplayTrack({ phase: 'playing', muted: false, musicEnabled: true, paused: false }), true);
   assert.equal(shouldPlayGameplayTrack({ phase: 'armory', muted: false, musicEnabled: true, paused: false }), true);
   assert.equal(shouldPlayGameplayTrack({ phase: 'playing', muted: true, musicEnabled: true, paused: false }), false);

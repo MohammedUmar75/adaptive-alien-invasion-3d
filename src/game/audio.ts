@@ -28,8 +28,13 @@ export function resolveMusicMood(input: MusicMoodInput): MusicMood {
   return 'combat';
 }
 
-export const MAIN_MENU_MUSIC_URL = '/assets/aistudio/Perimeter_Breached_51ee4be7.mp3';
-export const GAMEPLAY_MUSIC_URL = '/assets/aistudio/Ostinato_of_Engagement_4623da2a.mp3';
+const BASE_URL =
+  typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+    ? import.meta.env.BASE_URL
+    : '/';
+
+export const MAIN_MENU_MUSIC_URL = `${BASE_URL}assets/audio/Perimeter_Breached_51ee4be7.mp3`;
+export const GAMEPLAY_MUSIC_URL = `${BASE_URL}assets/audio/Ostinato_of_Engagement_4623da2a.mp3`;
 
 /**
  * Pure policy deciding whether the uploaded main-menu theme should play.

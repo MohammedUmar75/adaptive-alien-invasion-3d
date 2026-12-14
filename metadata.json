@@ -1,6 +1,5 @@
 {
-  "name": "Adaptive Alien Invasion",
-  "description": "A 3D AI-powered reimagination of Space Invaders featuring ALIEN CORE on-device adaptive enemy intelligence, procedural wave generation, and NOVA tactical assistant.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Adaptive Alien Invasion 3D",
+  "description": "A 3D WebGL reimagination of Space Invaders featuring ALIEN CORE on-device adaptive enemy intelligence, procedural wave generation, 100 unlockable starfighters, and a 30-level 6-act campaign.",
+  "requestFramePermissions": []
 }
