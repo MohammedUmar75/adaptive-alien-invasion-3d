@@ -1082,9 +1082,161 @@ export function createAiInterceptMarker(): {
   };
 }
 
+interface CachedAlienSharedAssets {
+  hunter: {
+    bodyGeo: THREE.BufferGeometry;
+    fangGeo: THREE.BufferGeometry;
+    conduitGeo: THREE.BufferGeometry;
+    tipGeo: THREE.BufferGeometry;
+    finGeo: THREE.BufferGeometry;
+    thrusterGeo: THREE.BufferGeometry;
+    eyeHousingGeo: THREE.BufferGeometry;
+    opticCoreGeo: THREE.BufferGeometry;
+    lockRingGeo: THREE.BufferGeometry;
+    neonCyanMat: THREE.MeshStandardMaterial;
+    predatorOrangeMat: THREE.MeshStandardMaterial;
+    thrusterMat: THREE.MeshBasicMaterial;
+  };
+  dodger: {
+    dartGeo: THREE.BufferGeometry;
+    wingGeo: THREE.BufferGeometry;
+    tipGeo: THREE.BufferGeometry;
+    gyroRingGeo: THREE.BufferGeometry;
+    coreGeo: THREE.BufferGeometry;
+    neonVioletMat: THREE.MeshStandardMaterial;
+    cyanCoreMat: THREE.MeshStandardMaterial;
+  };
+  commander: {
+    hullGeo: THREE.BufferGeometry;
+    crownGeo: THREE.BufferGeometry;
+    coreGeo: THREE.BufferGeometry;
+    bossCoreGeo: THREE.BufferGeometry;
+    bossShieldGeo: THREE.BufferGeometry;
+    outerRingGeo: THREE.BufferGeometry;
+    innerRingGeo: THREE.BufferGeometry;
+    pylonGeo: THREE.BufferGeometry;
+    wingFinGeo: THREE.BufferGeometry;
+    cannonGeo: THREE.BufferGeometry;
+    chargeOrbGeo: THREE.BufferGeometry;
+    ventGeo: THREE.BufferGeometry;
+    goldTrimMat: THREE.MeshStandardMaterial;
+    chargeMat: THREE.MeshStandardMaterial;
+  };
+}
+
+let cachedAlienAssets: CachedAlienSharedAssets | null = null;
+
+function getSharedAlienAssets(): CachedAlienSharedAssets {
+  if (cachedAlienAssets) return cachedAlienAssets;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 1.05);
+  shape.lineTo(0.85, 0.65);
+  shape.lineTo(1.52, -0.45);
+  shape.lineTo(1.18, -1.25);
+  shape.lineTo(0.55, -0.68);
+  shape.lineTo(0, -1.12);
+  shape.lineTo(-0.55, -0.68);
+  shape.lineTo(-1.18, -1.25);
+  shape.lineTo(-1.52, -0.45);
+  shape.lineTo(-0.85, 0.65);
+  shape.closePath();
+
+  const hunterBodyGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.36,
+    bevelEnabled: true,
+    bevelThickness: 0.09,
+    bevelSize: 0.08,
+    bevelSegments: 2,
+  });
+  hunterBodyGeo.rotateX(Math.PI / 2);
+  hunterBodyGeo.translate(0, 0.18, 0);
+
+  cachedAlienAssets = {
+    hunter: {
+      bodyGeo: hunterBodyGeo,
+      fangGeo: new THREE.ConeGeometry(0.24, 1.65, 6).rotateX(Math.PI / 2),
+      conduitGeo: new THREE.BoxGeometry(0.09, 0.1, 1.38),
+      tipGeo: new THREE.OctahedronGeometry(0.14, 0),
+      finGeo: new THREE.BoxGeometry(0.12, 0.55, 0.92),
+      thrusterGeo: new THREE.ConeGeometry(0.18, 0.88, 8).rotateX(-Math.PI / 2),
+      eyeHousingGeo: new THREE.CylinderGeometry(0.38, 0.44, 0.28, 8),
+      opticCoreGeo: new THREE.SphereGeometry(0.28, 12, 10).scale(1.25, 0.65, 0.95),
+      lockRingGeo: new THREE.TorusGeometry(0.68, 0.045, 6, 18),
+      neonCyanMat: new THREE.MeshStandardMaterial({
+        color: 0x1a7f94,
+        emissive: 0x0b586b,
+        emissiveIntensity: 0.38,
+        roughness: 0.38,
+      }),
+      predatorOrangeMat: new THREE.MeshStandardMaterial({
+        color: 0xb8511a,
+        emissive: 0x8f2e00,
+        emissiveIntensity: 0.44,
+        roughness: 0.36,
+      }),
+      thrusterMat: new THREE.MeshBasicMaterial({
+        color: 0x268ea8,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    },
+    dodger: {
+      dartGeo: new THREE.OctahedronGeometry(0.82, 0).scale(0.86, 0.48, 1.62),
+      wingGeo: new THREE.BoxGeometry(1.05, 0.1, 0.78),
+      tipGeo: new THREE.BoxGeometry(0.13, 0.13, 0.96),
+      gyroRingGeo: new THREE.TorusGeometry(0.95, 0.055, 8, 22),
+      coreGeo: new THREE.SphereGeometry(0.26, 12, 10),
+      neonVioletMat: new THREE.MeshStandardMaterial({
+        color: 0x8f3ca1,
+        emissive: 0x621473,
+        emissiveIntensity: 0.38,
+        roughness: 0.38,
+      }),
+      cyanCoreMat: new THREE.MeshStandardMaterial({
+        color: 0x228496,
+        emissive: 0x0a5d6e,
+        emissiveIntensity: 0.42,
+        roughness: 0.36,
+      }),
+    },
+    commander: {
+      hullGeo: new THREE.CylinderGeometry(1.18, 1.42, 0.86, 6),
+      crownGeo: new THREE.CylinderGeometry(0.68, 1.08, 0.44, 6),
+      coreGeo: new THREE.IcosahedronGeometry(0.52, 1),
+      bossCoreGeo: new THREE.IcosahedronGeometry(0.62, 3),
+      bossShieldGeo: new THREE.SphereGeometry(2.68, 30, 22),
+      outerRingGeo: new THREE.TorusGeometry(1.76, 0.075, 8, 28),
+      innerRingGeo: new THREE.TorusGeometry(1.32, 0.06, 8, 22),
+      pylonGeo: new THREE.BoxGeometry(1.42, 0.44, 1.2),
+      wingFinGeo: new THREE.BoxGeometry(0.82, 0.72, 0.22),
+      cannonGeo: new THREE.CylinderGeometry(0.17, 0.24, 1.55, 10).rotateX(Math.PI / 2),
+      chargeOrbGeo: new THREE.SphereGeometry(0.26, 12, 10),
+      ventGeo: new THREE.CylinderGeometry(0.24, 0.32, 0.64, 8).rotateX(Math.PI / 2),
+      goldTrimMat: new THREE.MeshStandardMaterial({
+        color: 0xb57f33,
+        metalness: 0.78,
+        roughness: 0.38,
+        emissive: 0x8a4b04,
+        emissiveIntensity: 0.2,
+      }),
+      chargeMat: new THREE.MeshStandardMaterial({
+        color: 0x1b7c91,
+        emissive: 0x0c5f73,
+        emissiveIntensity: 0.48,
+        roughness: 0.32,
+      }),
+    },
+  };
+
+  return cachedAlienAssets;
+}
+
 /**
  * Creates high-craft neon sci-fi 3D alien ships for HUNTER, DODGER, and COMMANDER/BOSS
- * with full GPU geometry & material disposal tracking (zero leaks across 30 campaign levels!).
+ * sharing static geometries/materials while disposing per-instance materials cleanly.
  */
 export function createAlienModel(
   enemyClass: EnemyClass,
@@ -1092,34 +1244,29 @@ export function createAlienModel(
   hullTextures: HullTextureSet,
 ): AlienModelRig {
   const { bumpMap: hullBump, armorMap } = hullTextures;
+  const shared = getSharedAlienAssets();
   const group = new THREE.Group();
   const flashMaterials: THREE.MeshStandardMaterial[] = [];
-  const ownedGeos: THREE.BufferGeometry[] = [];
   const ownedMats: THREE.Material[] = [];
 
-  const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
-    ownedGeos.push(g);
-    return g;
-  };
   const trackMat = <T extends THREE.Material>(m: T): T => {
     ownedMats.push(m);
     return m;
   };
 
   const dispose = () => {
-    for (const g of ownedGeos) g.dispose();
     for (const m of ownedMats) m.dispose();
   };
 
   if (enemyClass === 'hunter') {
+    const h = shared.hunter;
     const carapaceMat = trackMat(
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: 0x263f6e,
         map: armorMap,
         metalness: 0.72,
-        roughness: 0.46,
-        clearcoat: 0.14,
-        envMapIntensity: 0.36,
+        roughness: 0.42,
+        envMapIntensity: 0.42,
         bumpMap: hullBump,
         bumpScale: 0.048,
       }),
@@ -1133,88 +1280,33 @@ export function createAlienModel(
         envMapIntensity: 0.32,
       }),
     );
-    const neonCyanMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x1a7f94,
-        emissive: 0x0b586b,
-        emissiveIntensity: 0.38,
-        roughness: 0.38,
-      }),
-    );
-    const predatorOrangeMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0xb8511a,
-        emissive: 0x8f2e00,
-        emissiveIntensity: 0.44,
-        roughness: 0.36,
-      }),
-    );
     flashMaterials.push(carapaceMat, darkPlateMat);
 
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 1.05);
-    shape.lineTo(0.85, 0.65);
-    shape.lineTo(1.52, -0.45);
-    shape.lineTo(1.18, -1.25);
-    shape.lineTo(0.55, -0.68);
-    shape.lineTo(0, -1.12);
-    shape.lineTo(-0.55, -0.68);
-    shape.lineTo(-1.18, -1.25);
-    shape.lineTo(-1.52, -0.45);
-    shape.lineTo(-0.85, 0.65);
-    shape.closePath();
+    group.add(new THREE.Mesh(h.bodyGeo, carapaceMat));
 
-    const bodyGeo = trackGeo(
-      new THREE.ExtrudeGeometry(shape, {
-        depth: 0.36,
-        bevelEnabled: true,
-        bevelThickness: 0.09,
-        bevelSize: 0.08,
-        bevelSegments: 2,
-      }),
-    );
-    bodyGeo.rotateX(Math.PI / 2);
-    bodyGeo.translate(0, 0.18, 0);
-    group.add(new THREE.Mesh(bodyGeo, carapaceMat));
-
-    const fangGeo = trackGeo(new THREE.ConeGeometry(0.24, 1.65, 6).rotateX(Math.PI / 2));
-    const conduitGeo = trackGeo(new THREE.BoxGeometry(0.09, 0.1, 1.38));
-    const tipGeo = trackGeo(new THREE.OctahedronGeometry(0.14, 0));
-    const finGeo = trackGeo(new THREE.BoxGeometry(0.12, 0.55, 0.92));
     const hunterThrusters: THREE.Mesh[] = [];
-    const thrusterGeo = trackGeo(new THREE.ConeGeometry(0.18, 0.88, 8).rotateX(-Math.PI / 2));
-    const thrusterMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0x268ea8,
-        transparent: true,
-        opacity: 0.42,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-
     [-1, 1].forEach((side) => {
-      const fang = new THREE.Mesh(fangGeo, darkPlateMat);
+      const fang = new THREE.Mesh(h.fangGeo, darkPlateMat);
       fang.position.set(side * 0.98, -0.02, 0.92);
       fang.rotation.y = side * -0.22;
       group.add(fang);
 
-      const conduit = new THREE.Mesh(conduitGeo, neonCyanMat);
+      const conduit = new THREE.Mesh(h.conduitGeo, h.neonCyanMat);
       conduit.position.set(side * 1.24, 0.12, 0.36);
       conduit.rotation.y = side * -0.18;
       group.add(conduit);
 
-      const tip = new THREE.Mesh(tipGeo, predatorOrangeMat);
+      const tip = new THREE.Mesh(h.tipGeo, h.predatorOrangeMat);
       tip.position.set(side * 0.8, -0.02, 1.72);
       group.add(tip);
 
-      const fin = new THREE.Mesh(finGeo, darkPlateMat);
+      const fin = new THREE.Mesh(h.finGeo, darkPlateMat);
       fin.position.set(side * 0.52, 0.38, -0.25);
       fin.rotation.z = side * -0.35;
       fin.rotation.x = 0.2;
       group.add(fin);
 
-      const flame = new THREE.Mesh(thrusterGeo, thrusterMat);
+      const flame = new THREE.Mesh(h.thrusterGeo, h.thrusterMat);
       flame.position.set(side * 0.52, 0.02, -1.25);
       group.add(flame);
       hunterThrusters.push(flame);
@@ -1222,19 +1314,15 @@ export function createAlienModel(
 
     const scannerGroup = new THREE.Group();
     scannerGroup.position.set(0, 0.22, 0.58);
-    const eyeHousing = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.38, 0.44, 0.28, 8)), darkPlateMat);
-    scannerGroup.add(eyeHousing);
+    scannerGroup.add(new THREE.Mesh(h.eyeHousingGeo, darkPlateMat));
 
-    const opticCore = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.28, 12, 10).scale(1.25, 0.65, 0.95)),
-      predatorOrangeMat,
-    );
+    const opticCore = new THREE.Mesh(h.opticCoreGeo, h.predatorOrangeMat);
     opticCore.position.set(0, 0.02, 0.22);
     scannerGroup.add(opticCore);
     group.add(scannerGroup);
 
     const lockRing = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(0.68, 0.045, 6, 18)),
+      h.lockRingGeo,
       trackMat(
         new THREE.MeshBasicMaterial({
           color: 0xcc5314,
@@ -1261,14 +1349,14 @@ export function createAlienModel(
   }
 
   if (enemyClass === 'dodger') {
+    const d = shared.dodger;
     const chassisMat = trackMat(
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: 0x35205e,
         map: armorMap,
         metalness: 0.68,
-        roughness: 0.52,
-        clearcoat: 0.14,
-        envMapIntensity: 0.36,
+        roughness: 0.46,
+        envMapIntensity: 0.4,
         bumpMap: hullBump,
         bumpScale: 0.04,
       }),
@@ -1282,50 +1370,31 @@ export function createAlienModel(
         envMapIntensity: 0.32,
       }),
     );
-    const neonVioletMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x8f3ca1,
-        emissive: 0x621473,
-        emissiveIntensity: 0.38,
-        roughness: 0.38,
-      }),
-    );
-    const cyanCoreMat = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x228496,
-        emissive: 0x0a5d6e,
-        emissiveIntensity: 0.42,
-        roughness: 0.36,
-      }),
-    );
     flashMaterials.push(chassisMat, wingMat);
 
-    const dartGeo = trackGeo(new THREE.OctahedronGeometry(0.82, 0).scale(0.86, 0.48, 1.62));
-    group.add(new THREE.Mesh(dartGeo, chassisMat));
+    group.add(new THREE.Mesh(d.dartGeo, chassisMat));
 
-    const wingGeo = trackGeo(new THREE.BoxGeometry(1.05, 0.1, 0.78));
-    const leftWing = new THREE.Mesh(wingGeo, wingMat);
+    const leftWing = new THREE.Mesh(d.wingGeo, wingMat);
     leftWing.position.set(-0.94, 0, -0.12);
     leftWing.rotation.z = 0.24;
     group.add(leftWing);
 
-    const rightWing = new THREE.Mesh(wingGeo, wingMat);
+    const rightWing = new THREE.Mesh(d.wingGeo, wingMat);
     rightWing.position.set(0.94, 0, -0.12);
     rightWing.rotation.z = -0.24;
     group.add(rightWing);
 
-    const tipGeo = trackGeo(new THREE.BoxGeometry(0.13, 0.13, 0.96));
     [-1.42, 1.42].forEach((x) => {
-      const tip = new THREE.Mesh(tipGeo, neonVioletMat);
+      const tip = new THREE.Mesh(d.tipGeo, d.neonVioletMat);
       tip.position.set(x, -0.08, -0.04);
       group.add(tip);
     });
 
-    const gyroRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.95, 0.055, 8, 22)), neonVioletMat);
+    const gyroRing = new THREE.Mesh(d.gyroRingGeo, d.neonVioletMat);
     gyroRing.rotation.x = Math.PI / 2;
     group.add(gyroRing);
 
-    const core = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.26, 12, 10)), cyanCoreMat);
+    const core = new THREE.Mesh(d.coreGeo, d.cyanCoreMat);
     core.position.set(0, 0.08, 0.84);
     group.add(core);
 
@@ -1341,15 +1410,15 @@ export function createAlienModel(
   }
 
   // COMMANDER / ACT BOSS DREADNOUGHT
+  const c = shared.commander;
   const scale = isBoss ? 2.45 : 1.25;
   const obsidianMat = trackMat(
-    new THREE.MeshPhysicalMaterial({
+    new THREE.MeshStandardMaterial({
       color: 0x222b47,
       map: armorMap,
       metalness: 0.74,
-      roughness: 0.46,
-      clearcoat: 0.16,
-      envMapIntensity: 0.36,
+      roughness: 0.42,
+      envMapIntensity: 0.42,
       bumpMap: hullBump,
       bumpScale: 0.05,
     }),
@@ -1365,15 +1434,6 @@ export function createAlienModel(
       bumpScale: 0.04,
     }),
   );
-  const goldTrimMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xb57f33,
-      metalness: 0.78,
-      roughness: 0.38,
-      emissive: 0x8a4b04,
-      emissiveIntensity: 0.2,
-    }),
-  );
   const coreOrbMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xb83c12,
@@ -1382,25 +1442,17 @@ export function createAlienModel(
       roughness: 0.3,
     }),
   );
-  const chargeMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x1b7c91,
-      emissive: 0x0c5f73,
-      emissiveIntensity: 0.48,
-      roughness: 0.32,
-    }),
-  );
   flashMaterials.push(obsidianMat, armorPlateMat);
 
-  group.add(new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.18, 1.42, 0.86, 6)), obsidianMat));
+  group.add(new THREE.Mesh(c.hullGeo, obsidianMat));
 
-  const crown = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.68, 1.08, 0.44, 6)), armorPlateMat);
+  const crown = new THREE.Mesh(c.crownGeo, armorPlateMat);
   crown.position.y = 0.58;
   group.add(crown);
 
   const bossPlasmaMat = isBoss ? trackMat(createBossPlasmaCoreMaterial()) : undefined;
   const coreOrb = new THREE.Mesh(
-    trackGeo(new THREE.IcosahedronGeometry(isBoss ? 0.62 : 0.52, isBoss ? 3 : 1)),
+    isBoss ? c.bossCoreGeo : c.coreGeo,
     bossPlasmaMat ?? coreOrbMat,
   );
   coreOrb.position.set(0, 0.3, 0.82);
@@ -1411,54 +1463,45 @@ export function createAlienModel(
   let bossHexShieldMat: THREE.ShaderMaterial | undefined;
   if (isBoss) {
     bossHexShieldMat = trackMat(createBossHexShieldMaterial());
-    bossHexShield = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(2.68, 30, 22)),
-      bossHexShieldMat,
-    );
+    bossHexShield = new THREE.Mesh(c.bossShieldGeo, bossHexShieldMat);
     bossHexShield.scale.set(1.18, 0.72, 1.04);
     bossHexShield.position.set(0, 0.14, 0.15);
     group.add(bossHexShield);
   }
 
-  const outerRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.76, 0.075, 8, 28)), goldTrimMat);
+  const outerRing = new THREE.Mesh(c.outerRingGeo, c.goldTrimMat);
   outerRing.rotation.x = Math.PI / 2;
   group.add(outerRing);
 
-  const innerRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.32, 0.06, 8, 22)), chargeMat);
+  const innerRing = new THREE.Mesh(c.innerRingGeo, c.chargeMat);
   innerRing.rotation.x = Math.PI / 3;
   group.add(innerRing);
 
-  const pylonGeo = trackGeo(new THREE.BoxGeometry(1.42, 0.44, 1.2));
-  const wingFinGeo = trackGeo(new THREE.BoxGeometry(0.82, 0.72, 0.22));
-  const cannonGeo = trackGeo(new THREE.CylinderGeometry(0.17, 0.24, 1.55, 10).rotateX(Math.PI / 2));
-  const chargeOrbGeo = trackGeo(new THREE.SphereGeometry(0.26, 12, 10));
-  const ventGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.32, 0.64, 8).rotateX(Math.PI / 2));
-
   const chargeOrbs: THREE.Mesh[] = [];
   [-1, 1].forEach((side) => {
-    const pylon = new THREE.Mesh(pylonGeo, armorPlateMat);
+    const pylon = new THREE.Mesh(c.pylonGeo, armorPlateMat);
     pylon.position.set(side * 1.82, 0, -0.08);
     pylon.rotation.z = side * -0.18;
     group.add(pylon);
 
-    const wingFin = new THREE.Mesh(wingFinGeo, goldTrimMat);
+    const wingFin = new THREE.Mesh(c.wingFinGeo, c.goldTrimMat);
     wingFin.position.set(side * 2.45, 0.28, -0.35);
     wingFin.rotation.z = side * -0.45;
     group.add(wingFin);
 
-    const cannon = new THREE.Mesh(cannonGeo, obsidianMat);
+    const cannon = new THREE.Mesh(c.cannonGeo, obsidianMat);
     cannon.position.set(side * 1.62, -0.12, 0.82);
     group.add(cannon);
 
-    const orbMat = trackMat(chargeMat.clone());
-    const chargeOrb = new THREE.Mesh(chargeOrbGeo, orbMat);
+    const orbMat = trackMat(c.chargeMat.clone());
+    const chargeOrb = new THREE.Mesh(c.chargeOrbGeo, orbMat);
     chargeOrb.position.set(side * 1.62, -0.12, 1.62);
     group.add(chargeOrb);
     chargeOrbs.push(chargeOrb);
   });
 
   [-0.68, 0.68].forEach((x) => {
-    const vent = new THREE.Mesh(ventGeo, goldTrimMat);
+    const vent = new THREE.Mesh(c.ventGeo, c.goldTrimMat);
     vent.position.set(x, 0, -1.3);
     group.add(vent);
   });

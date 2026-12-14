@@ -351,6 +351,7 @@ export class AdaptiveInvasionEngine {
   private selectedShip: ShipId;
   private ownedShips: ShipId[];
   private shipCustomizations: Record<ShipId, ShipCustomization> = {};
+  private playerRigSignature = '';
   private playerRig: PlayerShipRig;
   private playerX = 0;
   private playerVx = 0;
@@ -561,6 +562,7 @@ export class AdaptiveInvasionEngine {
       this.hullTextures,
       this.shipCustomizations[this.selectedShip],
     );
+    this.playerRigSignature = this.getShipRigSignature(this.selectedShip);
     this.playerRig.group.position.set(0, 0, PLAYER_Z);
     this.scene.add(this.playerRig.group);
 
@@ -758,7 +760,16 @@ export class AdaptiveInvasionEngine {
     this.scheduleNextTick(true);
   }
 
+  private getShipRigSignature(shipId: ShipId): string {
+    return `${shipId}|${JSON.stringify(this.shipCustomizations[shipId] ?? null)}`;
+  }
+
   private swapPlayerShipModel(shipId: ShipId): void {
+    const nextSignature = this.getShipRigSignature(shipId);
+    if (nextSignature === this.playerRigSignature) {
+      return;
+    }
+    this.playerRigSignature = nextSignature;
     const prevPos = this.playerRig.group.position.clone();
     const prevRot = this.playerRig.group.rotation.clone();
     this.scene.remove(this.playerRig.group);
@@ -1063,6 +1074,7 @@ export class AdaptiveInvasionEngine {
     this.resetWingmenForWave(true);
     this.spawnWave(1);
     this.syncBodyState('playing');
+    this.lastTickMs = performance.now();
     this.pushAiAlert(
       `LEVEL ${levelSpec.levelNumber} · ${levelSpec.title.toUpperCase()}`,
       `Wingmen VIPER-2 & SPECTRE-3 on station. Dense asteroid field ahead — direct meteor impact is 100% lethal!`,

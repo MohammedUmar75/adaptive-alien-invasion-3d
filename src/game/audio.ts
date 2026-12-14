@@ -364,6 +364,13 @@ export class SoundEngine {
       if (this.ctx.state === 'suspended') {
         void this.ctx.resume();
       }
+      if (!this.gameplayAudio && typeof Audio !== 'undefined') {
+        const preloadEl = new Audio(GAMEPLAY_MUSIC_URL);
+        preloadEl.loop = true;
+        preloadEl.preload = 'auto';
+        preloadEl.crossOrigin = 'anonymous';
+        this.gameplayAudio = preloadEl;
+      }
       this.syncMusicTracks();
     } catch {
       // Audio unavailable in headless or restricted context
