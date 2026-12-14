@@ -1,4 +1,4 @@
-const { app, BrowserWindow, net, protocol, shell } = require('electron');
+const { app, BrowserWindow, Menu, net, protocol, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -45,6 +45,7 @@ function createMainWindow() {
     title: 'Adaptive Alien Invasion 3D',
     backgroundColor: '#040712',
     autoHideMenuBar: true,
+    show: true,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -63,6 +64,7 @@ function createMainWindow() {
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
   protocol.handle('app', (request) => {
     const filePath = resolveDistFile(request.url);
     return net.fetch(pathToFileURL(filePath).toString());
