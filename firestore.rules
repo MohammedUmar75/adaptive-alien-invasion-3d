@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+        'uid',
+        'callsign',
+        'campaignScore',
+        'survivalSeconds',
+        'highestLevel',
+        'pilotLevel',
+        'shipName',
+        'shipId',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'callsign',
+        'campaignScore',
+        'survivalSeconds',
+        'highestLevel',
+        'pilotLevel',
+        'shipName',
+        'shipId',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid == request.auth.uid
+      && isValidId(data.uid)
+      && data.callsign is string
+      && data.callsign.size() >= 2
+      && data.callsign.size() <= 24
+      && data.callsign.matches('^[A-Za-z0-9 _\\-\\.]+$')
+      && data.campaignScore is int
+      && data.campaignScore >= 0
+      && data.campaignScore <= 50000000
+      && data.survivalSeconds is int
+      && data.survivalSeconds >= 1
+      && data.survivalSeconds <= 86400
+      && data.highestLevel is int
+      && data.highestLevel >= 1
+      && data.highestLevel <= 30
+      && data.pilotLevel is int
+      && data.pilotLevel >= 1
+      && data.pilotLevel <= 99
+      && data.shipName is string
+      && data.shipName.size() >= 2
+      && data.shipName.size() <= 48
+      && data.shipId is string
+      && data.shipId.size() >= 2
+      && data.shipId.size() <= 32
+      && data.shipId.matches('^[a-z0-9_\\-]+$')
+      && data.isPublic is bool
+      && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Global online high-score & survival leaderboard (zero PII)
+    match /leaderboardEntries/{pilotId} {
+      allow get: if isValidId(pilotId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(pilotId)
+        && pilotId == request.auth.uid
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(pilotId)
+        && pilotId == request.auth.uid
+        && isValidLeaderboardEntry(incoming())
+        && (
+          incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().isPublic == existing().isPublic
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'callsign',
+            'campaignScore',
+            'survivalSeconds',
+            'highestLevel',
+            'pilotLevel',
+            'shipName',
+            'shipId',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(pilotId)
+        && pilotId == request.auth.uid
+        && existing().uid == request.auth.uid;
+    }
+  }
+}

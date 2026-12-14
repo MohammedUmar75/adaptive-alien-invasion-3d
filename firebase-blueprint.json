@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public pilot leaderboard record ranking campaign high score and longest survival time. Contains no PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase user UID matching the document ID."
+        },
+        "callsign": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[A-Za-z0-9 _\\-\\.]+$",
+          "description": "Public pilot callsign displayed on the global leaderboard."
+        },
+        "campaignScore": {
+          "type": "integer",
+          "description": "Best campaign score achieved by the pilot (0 to 50000000)."
+        },
+        "survivalSeconds": {
+          "type": "integer",
+          "description": "Longest survival time in seconds in a campaign sortie (1 to 86400)."
+        },
+        "highestLevel": {
+          "type": "integer",
+          "description": "Highest campaign level reached (1 to 30)."
+        },
+        "pilotLevel": {
+          "type": "integer",
+          "description": "Pilot rank level earned from XP (1 to 99)."
+        },
+        "shipName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "description": "Name of the starfighter flown during the best run."
+        },
+        "shipId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Catalog identifier of the equipped starfighter."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Explicit public leaderboard visibility flag (must be true)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the pilot first joined the leaderboard."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the record was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "callsign",
+        "campaignScore",
+        "survivalSeconds",
+        "highestLevel",
+        "pilotLevel",
+        "shipName",
+        "shipId",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboardEntries/{pilotId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global online high-score and survival-time leaderboard entries keyed by authenticated pilot UID."
+    }
+  }
+}
