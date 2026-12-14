@@ -118,6 +118,7 @@ export class AlienCoreAI {
   private lastEvalTime = 0;
   private lastPersistTime = 0;
   private priorProfileBias: { zone: PlayerZone; dir: MoveBias } | null = null;
+  private cachedModifiers: StrategyModifiers | null = null;
 
   public reset(priorHistory?: StoredTelemetryHistory, levelNumber = 1, levelBaseDifficulty = 0.88): void {
     this.adaptationStage = levelNumber >= 16 ? 2 : 1;
@@ -164,6 +165,7 @@ export class AlienCoreAI {
     this.difficultyMultiplier = clamp(levelBaseDifficulty, 0.72, 1.55);
     this.lastEvalTime = 0;
     this.lastPersistTime = 0;
+    this.cachedModifiers = null;
 
     if (priorHistory && priorHistory.samplesRecorded > 0) {
       this.priorProfileBias = {
@@ -295,6 +297,7 @@ export class AlienCoreAI {
       this.lastPersistTime = this.survivalTime;
       shouldPersistTelemetry = true;
     }
+    this.cachedModifiers = null;
 
     return {
       strategyChanged: this.strategy !== prevStrategy,
@@ -424,6 +427,7 @@ export class AlienCoreAI {
     targetDiff = clamp(targetDiff, 0.72, 2.2);
     const blend = immediate ? 0.58 : 0.26;
     this.difficultyMultiplier = this.difficultyMultiplier + (targetDiff - this.difficultyMultiplier) * blend;
+    this.cachedModifiers = null;
 
     // Strategy Selection
     if (this.adaptationStage === 1) {
@@ -487,6 +491,9 @@ export class AlienCoreAI {
   }
 
   public getModifiers(): StrategyModifiers {
+    if (this.cachedModifiers) {
+      return this.cachedModifiers;
+    }
     const diff = this.difficultyMultiplier;
     const stageFactor = this.adaptationStage === 1 ? 0.28 : this.adaptationStage === 2 ? 0.76 : 1.0;
 
@@ -602,7 +609,7 @@ export class AlienCoreAI {
         break;
     }
 
-    return {
+    const result: StrategyModifiers = {
       formationBiasX,
       suppressTargetX,
       hunterLeadFactor,
@@ -617,6 +624,8 @@ export class AlienCoreAI {
       maxConcurrentAttackers,
       commanderSyncBoost,
     };
+    this.cachedModifiers = result;
+    return result;
   }
 
   public predictHunterTargetX(

@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { AlienCoreAI, type IncomingShotInfo } from './alienCore';
 import { resolveMusicMood, SoundEngine } from './audio';
+import { applyBountyProgress } from './bounties';
 import { getCampaignAct, getCampaignLevel, getPilotLevelFromXp } from './campaign';
 import { resolveShipPalette } from './customization';
 import {
@@ -73,11 +74,11 @@ import {
   ORDNANCE_COSTS,
   persistLocalProfile,
   purchaseAndSelectShip,
-  recordBountyProgress,
   rerollDailyBountyContract,
   resetKeyBindings as resetStoredKeyBindings,
   resetLocalAiTelemetry,
   resetShipCustomization as resetStoredShipCustomization,
+  saveBountyBoardState,
   saveKeyBindings as saveStoredKeyBindings,
   saveLocalProfileRun,
   saveLocalTelemetrySample,
@@ -471,6 +472,15 @@ export class AdaptiveInvasionEngine {
   private elapsed = 0;
   private lastTickMs = 0;
   private hudEmitAccum = 0;
+  private hudDirty = false;
+  private bountyDirty = false;
+  private pendingTelemetrySample: {
+    shotsFired: number;
+    shotsHit: number;
+    fireRatePerSec: number;
+    favoredZone: 'left' | 'center' | 'right';
+    favoredDirection: 'left' | 'right' | 'balanced';
+  } | null = null;
   private aiAlertSeq = 0;
   private aiAlert: AiDispatchAlert | null = null;
   private aiAlertTimer = 0;
@@ -518,9 +528,8 @@ export class AdaptiveInvasionEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.94;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.shadowMap.enabled = false;
 
     const width = Math.max(1, container.clientWidth || window.innerWidth);
     const height = Math.max(1, container.clientHeight || window.innerHeight);
@@ -728,7 +737,7 @@ export class AdaptiveInvasionEngine {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(width, height),
+        new THREE.Vector2(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5))),
         0.36, // subtle selective HDR bloom so metallic starfighters stay grounded & realistic
         0.48, // tighter glow radius
         0.86, // higher threshold — only beams, thrusters, missiles & detonations bloom
@@ -948,7 +957,10 @@ export class AdaptiveInvasionEngine {
       this.composer.setSize(w, h);
     }
     if (this.bloomPass) {
-      this.bloomPass.resolution.set(w, h);
+      this.bloomPass.resolution.set(
+        Math.max(1, Math.floor(w * 0.5)),
+        Math.max(1, Math.floor(h * 0.5)),
+      );
     }
   }
 
@@ -972,6 +984,8 @@ export class AdaptiveInvasionEngine {
   }
 
   public startLevel(levelNumber: number): void {
+    this.flushPendingProfileWrites();
+    this.hudDirty = false;
     this.sound.setPaused(false);
     this.sound.setPhase('playing');
     this.sound.resetGameplayMusic();
@@ -1131,6 +1145,7 @@ export class AdaptiveInvasionEngine {
     if (paused && this.phase === 'playing') {
       this.clearInputs();
       this.deactivateLaserBeam();
+      this.flushPendingProfileWrites();
       this.playerRig.group.visible = this.cameraMode === 'chase';
       this.sound.setPaused(true);
       this.syncBodyState('paused');
@@ -1150,6 +1165,7 @@ export class AdaptiveInvasionEngine {
   public returnToTitle(): void {
     this.clearInputs();
     this.deactivateLaserBeam();
+    this.flushPendingProfileWrites();
     this.clearProjectilesAndPowerUps();
     this.sound.setPaused(false);
     this.aiInterceptMarker.group.visible = false;
@@ -1185,6 +1201,7 @@ export class AdaptiveInvasionEngine {
     claimedTitle: string | null;
   } {
     this.sound.unlock();
+    this.flushPendingProfileWrites();
     const res = claimBountyContract(contractId);
     if (!res.success) {
       return { success: false, creditsAwarded: 0, xpAwarded: 0, claimedTitle: null };
@@ -1204,6 +1221,7 @@ export class AdaptiveInvasionEngine {
 
   public rerollBounty(contractId: string): boolean {
     this.sound.unlock();
+    this.flushPendingProfileWrites();
     const res = rerollDailyBountyContract(contractId);
     if (!res.success) return false;
     this.bountyBoard = res.profile.bountyBoard;
@@ -1224,9 +1242,21 @@ export class AdaptiveInvasionEngine {
     }
   }
 
+  private flushPendingProfileWrites(): void {
+    if (this.bountyDirty) {
+      saveBountyBoardState(this.bountyBoard);
+      this.bountyDirty = false;
+    }
+    if (this.pendingTelemetrySample) {
+      saveLocalTelemetrySample(this.pendingTelemetrySample);
+      this.pendingTelemetrySample = null;
+    }
+  }
+
   private advanceBounties(delta: BountyProgressDelta): void {
-    const { profile, newlyCompleted } = recordBountyProgress(delta);
-    this.bountyBoard = profile.bountyBoard;
+    const { board, newlyCompleted } = applyBountyProgress(this.bountyBoard, delta);
+    this.bountyBoard = board;
+    this.bountyDirty = true;
     if (newlyCompleted.length > 0) {
       const first = newlyCompleted[0];
       this.sound.playPowerUp();
@@ -1235,7 +1265,7 @@ export class AdaptiveInvasionEngine {
         `${first.title} finished — claim +${first.creditReward.toLocaleString()} CR & +${first.xpReward} XP in Mission Dispatch.`,
         'info',
       );
-      this.emitHud();
+      this.hudDirty = true;
     }
   }
 
@@ -2031,6 +2061,8 @@ export class AdaptiveInvasionEngine {
     if (outcome === 'victory') {
       this.advanceBounties({ waves_cleared: 1, levels_cleared: 1 });
     }
+    this.pendingTelemetrySample = null;
+    this.flushPendingProfileWrites();
 
     const clearBonus = outcome === 'victory' ? levelSpec.clearCreditBonus : 0;
     const creditsToBank = this.runCredits + clearBonus;
@@ -2279,7 +2311,14 @@ export class AdaptiveInvasionEngine {
 
     const forwardSpeedBoost =
       this.buffs.overdriveActiveSec > 0 ? 1.75 : this.warpBoostTimer > 0 ? 1.95 : 1.15;
-    const activeBoss = this.enemies.find((e) => e.isBoss && !e.dying);
+    let activeBoss: EnemyEntity | undefined;
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (!e.dying && e.isBoss) {
+        activeBoss = e;
+        break;
+      }
+    }
     const bossPhase = activeBoss && activeBoss.hp <= activeBoss.maxHp * 0.5 ? 2 : 1;
     const moodAccent =
       this.buffs.overdriveActiveSec > 0 ? 'overdrive' : activeBoss ? 'boss' : 'normal';
@@ -2289,7 +2328,7 @@ export class AdaptiveInvasionEngine {
       this.aiAlertTimer -= dt;
       if (this.aiAlertTimer <= 0) {
         this.aiAlert = null;
-        this.emitHud();
+        this.hudDirty = true;
       }
     }
 
@@ -2328,13 +2367,13 @@ export class AdaptiveInvasionEngine {
       this.aiInterceptMarker.group.visible = false;
 
       if (aiEvents.shouldPersistTelemetry) {
-        saveLocalTelemetrySample({
+        this.pendingTelemetrySample = {
           shotsFired: 0,
           shotsHit: 0,
           fireRatePerSec: snap.fireRatePerSec,
           favoredZone: snap.favoredZone,
           favoredDirection: snap.favoredDirection,
-        });
+        };
       }
 
       if (aiEvents.stageChanged) {
@@ -2344,7 +2383,7 @@ export class AdaptiveInvasionEngine {
           `${snap.strategyLabel} activated — ${snap.strategyReason}`,
           'adapted',
         );
-        this.emitHud();
+        this.hudDirty = true;
       } else if (aiEvents.strategyChanged) {
         this.sound.playAdaptationPing();
         this.pushAiAlert(
@@ -2352,11 +2391,14 @@ export class AdaptiveInvasionEngine {
           snap.strategyReason,
           snap.strategy === 'MERCY_CALIBRATION' ? 'info' : 'adapted',
         );
-        this.emitHud();
+        this.hudDirty = true;
       }
 
-      const aliveCount = this.enemies.filter((e) => !e.dying).length;
-      if (aliveCount === 0) {
+      let remainingAlive = 0;
+      for (let i = 0; i < this.enemies.length; i++) {
+        if (!this.enemies[i].dying) remainingAlive += 1;
+      }
+      if (remainingAlive === 0) {
         this.waveClearDelay += simDt;
         if (this.waveClearDelay >= 0.85) {
           this.waveClearDelay = 0;
@@ -2369,12 +2411,14 @@ export class AdaptiveInvasionEngine {
           this.runCredits += waveBonus;
           this.totalCreditsEarnedThisRun += waveBonus;
           this.advanceBounties({ waves_cleared: 1 });
+          this.flushPendingProfileWrites();
           this.deactivateLaserBeam();
           this.playerRig.group.visible = true;
           this.clearInputs();
           this.clearProjectilesAndPowerUps();
           this.sound.playPowerUp();
           this.syncBodyState('armory');
+          this.hudDirty = false;
           this.emitHud();
           return;
         }
@@ -2399,10 +2443,11 @@ export class AdaptiveInvasionEngine {
     this.hudEmitAccum += dt;
     const hudInterval =
       this.cameraMode === 'cockpit' || activeAsteroidAlert || this.activeMissileLocks.length > 0
-        ? 0.045
-        : 0.12;
-    if (this.hudEmitAccum >= hudInterval) {
+        ? 0.075
+        : 0.15;
+    if (this.hudDirty || this.hudEmitAccum >= hudInterval) {
       this.hudEmitAccum = 0;
+      this.hudDirty = false;
       this.emitHud();
     }
   }
@@ -3291,6 +3336,15 @@ export class AdaptiveInvasionEngine {
   }
 
   private updateMissiles(dt: number): void {
+    let anyActiveMissile = false;
+    for (let i = 0; i < this.missiles.length; i++) {
+      if (this.missiles[i].active) {
+        anyActiveMissile = true;
+        break;
+      }
+    }
+    if (!anyActiveMissile) return;
+
     const targets = this.collectMissileCandidates();
 
     for (let i = 0; i < this.missiles.length; i++) {
@@ -3421,18 +3475,29 @@ export class AdaptiveInvasionEngine {
     const mods = snap.modifiers;
     const strategyColorHex = getStrategyAccentColor(snap.strategy);
 
-    this.incomingShotsScratch.length = 0;
-    for (let i = 0; i < this.PLAYER_PROJ_POOL_END; i++) {
-      const p = this.projectiles[i];
-      if (p.active) {
-        this.incomingShotsScratch.push({ x: p.x, z: p.z, vx: p.vx, vz: p.vz });
+    let hasAliveDodger = false;
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (!e.dying && e.enemyClass === 'dodger') {
+        hasAliveDodger = true;
+        break;
       }
     }
-    // Dodgers also track incoming homing missiles to attempt evasive jinks!
-    for (let i = 0; i < this.missiles.length; i++) {
-      const m = this.missiles[i];
-      if (m.active) {
-        this.incomingShotsScratch.push({ x: m.x, z: m.z, vx: m.vx, vz: m.vz });
+
+    this.incomingShotsScratch.length = 0;
+    if (hasAliveDodger) {
+      for (let i = 0; i < this.PLAYER_PROJ_POOL_END; i++) {
+        const p = this.projectiles[i];
+        if (p.active) {
+          this.incomingShotsScratch.push({ x: p.x, z: p.z, vx: p.vx, vz: p.vz });
+        }
+      }
+      // Dodgers also track incoming homing missiles to attempt evasive jinks!
+      for (let i = 0; i < this.missiles.length; i++) {
+        const m = this.missiles[i];
+        if (m.active) {
+          this.incomingShotsScratch.push({ x: m.x, z: m.z, vx: m.vx, vz: m.vz });
+        }
       }
     }
 
@@ -4018,7 +4083,7 @@ export class AdaptiveInvasionEngine {
           ? 'dodger_kills'
           : 'commander_kills';
     this.advanceBounties({ kills: 1, [classMetric]: 1, score_earned: points });
-    this.emitHud();
+    this.hudDirty = true;
   }
 
   private spawnMeteor(
@@ -4099,7 +4164,7 @@ export class AdaptiveInvasionEngine {
         this.maybeSpawnPowerUp(m.x, m.z, true);
       }
       this.advanceBounties({ meteors_shattered: 1, score_earned: 120 });
-      this.emitHud();
+      this.hudDirty = true;
     }
   }
 
@@ -4684,6 +4749,7 @@ export class AdaptiveInvasionEngine {
 
   public dispose(): void {
     this.disposed = true;
+    this.flushPendingProfileWrites();
     window.cancelAnimationFrame(this.frameHandle);
     window.clearTimeout(this.frameHandle);
     window.clearTimeout(this.syncPollHandle);

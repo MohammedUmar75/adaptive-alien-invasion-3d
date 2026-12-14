@@ -311,13 +311,13 @@ export function buildSpaceEnvironment(
   isSoftwareGl: boolean,
 ): SpaceEnvironmentRig {
   const disposables: Array<{ dispose: () => void }> = [];
-  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const textureLoader = new THREE.TextureLoader();
 
   scene.background = new THREE.Color(0x030612);
   scene.fog = new THREE.FogExp2(0x030612, 0.0046);
 
-  // Nano Banana Panoramic Cosmic Nebula Sky Dome (immersive deep-space backdrop)
+  // Cosmic Nebula Sky Dome (immersive deep-space backdrop)
   const skyTex = loadRepeatingTexture(textureLoader, NANO_BANANA_ASSETS.spaceNebulaSkybox, maxAniso);
   const skyGeo = new THREE.SphereGeometry(215, 40, 28);
   const skyMat = new THREE.MeshBasicMaterial({
@@ -334,29 +334,19 @@ export function buildSpaceEnvironment(
 
   // Procedural Studio RoomEnvironment for crisp PBR metallic reflections
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const roomEnv = new RoomEnvironment();
+  const envTex = pmrem.fromScene(roomEnv, 0.04).texture;
+  roomEnv.dispose();
   scene.environment = envTex;
   pmrem.dispose();
   disposables.push(envTex);
 
-  // Grounded cinematic deep-space 3-point lighting rig (sculpts metallic hulls without washing them out)
+  // Grounded cinematic deep-space 3-point lighting rig (no shadow-map pass needed since meshes don't receive shadows)
   const hemiLight = new THREE.HemisphereLight(0x7cb4f0, 0x150d34, 0.82);
   scene.add(hemiLight);
 
   const keyLight = new THREE.DirectionalLight(0xfff1da, 2.1);
   keyLight.position.set(28, 34, 26);
-  if (!isSoftwareGl) {
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 92;
-    keyLight.shadow.camera.left = -28;
-    keyLight.shadow.camera.right = 28;
-    keyLight.shadow.camera.top = 28;
-    keyLight.shadow.camera.bottom = -28;
-    keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.02;
-  }
   scene.add(keyLight);
 
   const rimLight = new THREE.DirectionalLight(0x00d8f2, 1.12);

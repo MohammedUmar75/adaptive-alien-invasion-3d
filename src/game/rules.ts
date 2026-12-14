@@ -1,5 +1,6 @@
 import { TOTAL_CAMPAIGN_LEVELS } from './types';
 import type {
+  BountyBoardState,
   BountyProgressDelta,
   ControlAction,
   KeyBindings,
@@ -570,6 +571,13 @@ export function purchaseAndSelectShip(shipId: ShipId, extraRunCredits = 0): {
     profile,
     creditsSpentFromRun: remainingCost,
   };
+}
+
+export function saveBountyBoardState(board: BountyBoardState): LocalProfile {
+  const profile = loadLocalProfile();
+  profile.bountyBoard = board;
+  persistLocalProfile(profile);
+  return profile;
 }
 
 export function recordBountyProgress(delta: BountyProgressDelta): {

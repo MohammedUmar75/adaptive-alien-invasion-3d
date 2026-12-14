@@ -1874,57 +1874,64 @@ const METEOR_CRATER_DIRS = [
  * 512x512 rock diffuse + bump + thermal ablation maps, leading-edge plasma bow shock,
  * multi-layered atmospheric re-entry wake, and tumbling ablation fragments.
  */
+const METEOR_GEO_VARIANTS = 4;
+const cachedMeteorRockGeos: THREE.BufferGeometry[] = [];
+
+function getCachedMeteorRockGeometry(variantIndex: number): THREE.BufferGeometry {
+  if (cachedMeteorRockGeos.length === 0) {
+    const v = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    for (let variant = 0; variant < METEOR_GEO_VARIANTS; variant++) {
+      const rockGeo = new THREE.IcosahedronGeometry(1, 2);
+      const pos = rockGeo.attributes.position;
+      const seed = variant * 3.17 + 1.1;
+
+      for (let i = 0; i < pos.count; i++) {
+        v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+        dir.copy(v).normalize();
+
+        const fbm =
+          Math.sin(dir.x * 3.2 + seed) * Math.cos(dir.y * 2.7 - seed) * 0.16 +
+          Math.cos(dir.z * 4.5 + dir.x * 3.1) * 0.11 +
+          Math.sin(dir.y * 7.8 - dir.z * 6.4 + seed) * 0.055;
+
+        let craterDelta = 0;
+        for (let c = 0; c < METEOR_CRATER_DIRS.length; c++) {
+          const cDir = METEOR_CRATER_DIRS[c];
+          const dot = THREE.MathUtils.clamp(dir.dot(cDir), -1, 1);
+          const ang = Math.acos(dot);
+          const cRadius = 0.28 + (c % 3) * 0.085;
+          if (ang < cRadius * 1.38) {
+            const u = ang / cRadius;
+            if (u < 1.0) {
+              craterDelta -= (1.0 - u * u) * 0.14;
+            } else {
+              const rimT = (u - 1.0) / 0.38;
+              craterDelta += Math.sin((1.0 - rimT) * Math.PI) * 0.036;
+            }
+          }
+        }
+
+        const radialScale = THREE.MathUtils.clamp(0.92 + fbm + craterDelta, 0.64, 1.24);
+        pos.setXYZ(
+          i,
+          dir.x * radialScale * 1.06,
+          dir.y * radialScale * 0.84,
+          dir.z * radialScale * 0.96,
+        );
+      }
+      rockGeo.computeVertexNormals();
+      cachedMeteorRockGeos.push(rockGeo);
+    }
+  }
+  return cachedMeteorRockGeos[variantIndex % cachedMeteorRockGeos.length];
+}
+
 export function createMeteorModel(radius: number): MeteorModelRig {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
 
-  const rockGeo = new THREE.IcosahedronGeometry(radius, 3);
-  const pos = rockGeo.attributes.position;
-  const v = new THREE.Vector3();
-  const dir = new THREE.Vector3();
-  const seed = Math.random() * 12.0;
-
-  for (let i = 0; i < pos.count; i++) {
-    v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
-    dir.copy(v).normalize();
-
-    // Multi-octave craggy asteroid silhouette
-    const fbm =
-      Math.sin(dir.x * 3.2 + seed) * Math.cos(dir.y * 2.7 - seed) * 0.16 +
-      Math.cos(dir.z * 4.5 + dir.x * 3.1) * 0.11 +
-      Math.sin(dir.y * 7.8 - dir.z * 6.4 + seed) * 0.055;
-
-    // Carve genuine concave 3D impact craters with raised rocky rims
-    let craterDelta = 0;
-    for (let c = 0; c < METEOR_CRATER_DIRS.length; c++) {
-      const cDir = METEOR_CRATER_DIRS[c];
-      const dot = THREE.MathUtils.clamp(dir.dot(cDir), -1, 1);
-      const ang = Math.acos(dot);
-      const cRadius = 0.28 + (c % 3) * 0.085;
-      if (ang < cRadius * 1.38) {
-        const u = ang / cRadius;
-        if (u < 1.0) {
-          // Smooth bowl depression
-          craterDelta -= (1.0 - u * u) * 0.14;
-        } else {
-          // Subtle raised rocky rim
-          const rimT = (u - 1.0) / 0.38;
-          craterDelta += Math.sin((1.0 - rimT) * Math.PI) * 0.036;
-        }
-      }
-    }
-
-    // Natural slightly triaxial asteroid proportions (non-spherical)
-    const radialScale = THREE.MathUtils.clamp(0.92 + fbm + craterDelta, 0.64, 1.24);
-    pos.setXYZ(
-      i,
-      dir.x * radius * radialScale * 1.06,
-      dir.y * radius * radialScale * 0.84,
-      dir.z * radius * radialScale * 0.96,
-    );
-  }
-  rockGeo.computeVertexNormals();
-  disposables.push(rockGeo);
+  const rockGeo = getCachedMeteorRockGeometry(Math.floor(Math.random() * METEOR_GEO_VARIANTS));
 
   const texBundle = getMeteorTextureBundle();
   const rockMaterial = new THREE.MeshStandardMaterial({
@@ -1941,6 +1948,7 @@ export function createMeteorModel(radius: number): MeteorModelRig {
   disposables.push(rockMaterial);
 
   const rockMesh = new THREE.Mesh(rockGeo, rockMaterial);
+  rockMesh.scale.setScalar(radius);
   group.add(rockMesh);
 
   // Lazy-cached soft volumetric plume & bow-shock textures (zero hard geometric edges)
