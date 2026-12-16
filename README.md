@@ -24,6 +24,10 @@
 | :---: | :---: |
 | ![Cockpit Missile Lock](docs/screenshots/cockpit-missile-lock.jpg) | ![Hangar & Livery Studio](docs/screenshots/hangar-livery.jpg) |
 
+| Global Pilot Leaderboard · Live Firestore Rankings |
+| :---: |
+| ![Global Pilot Leaderboard](docs/screenshots/global-leaderboard.png) |
+
 ---
 
 ## How the Classic 2D Game Was Converted into 3D
