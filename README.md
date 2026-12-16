@@ -48,13 +48,49 @@
 
 ## Features
 
-* **ALIEN CORE On-Device Adaptive AI**: Tracks your lane preference, directional drift, strafe cadence, fire rate, and accuracy in real time (with zero external AI API calls) to switch dynamically across 3 adaptation stages and 8 tactical doctrines (`CLASSIC_MARCH`, `DIRECTION_TRAP`, `ANTI_CAMP_PRESSURE`, `EVASIVE_SCATTER`, `PINCER_ENVELOPMENT`, `PREDICTIVE_SYNC`, `MERCY_CALIBRATION`, `APEX_OVERCLOCK`).
-* **30-Level, 6-Act Story Campaign**: Progress from Low Earth Orbit through 6 escalating campaign acts, culminating in Act Boss Dreadnought encounters on levels 5, 10, 15, 20, 25, and 30.
-* **100 Unlockable Starfighters & Livery Studio**: Unlock and pilot 100 ships across 10 engineering tiers, then customize paint presets, squadron emblems, hull decals, plasma glow colors, and wing callsigns.
-* **Autonomous AI Wingmen (`VIPER-2` & `SPECTRE-3`)**: Cycle live between **Escort**, **Intercept**, and **Defense** formations to flank bosses, intercept incoming asteroids, or screen your corridor.
-* **Advanced Arsenal & Dual Camera Modes**: Swap between **Chase** and **First-Person Cockpit** views (with live holographic MFDs and tactical radar), fire homing seeker missiles, trigger **Overdrive**, and upgrade to a continuous GLSL **Hyper-Ion Laser Beam**.
-* **Custom Soundtrack & Synthesized Combat SFX**: Dedicated main-menu and gameplay soundtracks layered with real-time Web Audio weapon, explosion, missile, and proximity-alarm sound effects.
-* **Daily Bounties & Global Leaderboard**: Complete daily contracts and special-dispatch missions locally, or sign in with Google to publish high scores and survival times to Firebase Firestore.
+### 1. ALIEN CORE — On-Device Adaptive AI & Neural Lab
+* **Zero External API Latency**: Runs a local tactical telemetry engine in real time using a 32-sample rolling buffer of your movement, lane preference, directional drift, strafe cadence, fire rate, and shot accuracy.
+* **3 Escalating Adaptation Stages**: Progresses live from `STAGE 1 · OBSERVING` to `STAGE 2 · PREDICTING` and `STAGE 3 · NEURAL SYNC` as the alien fleet profiles your habits.
+* **4 Neural Strategy Weights**: Continuously adjusts `flankWeight`, `predictionWeight`, `evasionWeight`, and `suppressionWeight` to counter your current playstyle.
+* **8 Dynamic Tactical Doctrines**: Switches fleet behavior across `CLASSIC_MARCH`, `DIRECTION_TRAP`, `ANTI_CAMP_PRESSURE`, `EVASIVE_SCATTER`, `PINCER_ENVELOPMENT`, `PREDICTIVE_SYNC`, `MERCY_CALIBRATION`, and `APEX_OVERCLOCK`.
+* **3 Distinct Enemy Classes**:
+  * **Hunter (`hunter`)**: Tracks your predicted flight corridor and launches flank sweeps.
+  * **Dodger (`dodger`)**: Reads incoming fire lines and performs high-speed lateral evasive dashes (scaling up to a 94% evade chance).
+  * **Commander (`commander`)**: Anchors heavy formations and empowers nearby units with coordinated volleys.
+
+### 2. 30-Level, 6-Act Story Campaign & Fleet Formations
+* **6 Escalating Campaign Acts** (with Act Boss Dreadnought battles on levels 5, 10, 15, 20, 25, and 30):
+  1. `ACT I · FIRST CONTACT` *(Levels 1–5 — Low Earth Orbit)*
+  2. `ACT II · LUNAR BASTION` *(Levels 6–10 — Sea of Tranquility — Tycho Shipyards)*
+  3. `ACT III · MARTIAN FRONTIER` *(Levels 11–15 — Olympus Orbital Ring & Asteroid Belt)*
+  4. `ACT IV · JOVIAN STORM` *(Levels 16–20 — Europa Jump Relay)*
+  5. `ACT V · SATURN RIFT` *(Levels 21–25 — Titan Citadel)*
+  6. `ACT VI · THE SINGULARITY CORE` *(Levels 26–30 — Deep Void — ALIEN CORE Dyson Nexus)*
+* **7 Attack Formations**: Waves deploy in `CLASSIC_GRID`, `V_WEDGE`, `TWIN_PINCER`, `DIAMOND_PHALANX`, `ORBITAL_ARC`, `COMMANDER_VANGUARD`, and `COMMANDER_CITADEL` layouts.
+
+### 3. 100-Ship Starfighter Fleet & Live 3D Livery Studio
+* **100 Unlockable Ships Across 10 Engineering Tiers**: Progress from `#001 Starhawk Vanguard` (`0 CR`) all the way to `#100 Sovereign Eternity Prime` (`2,800,000 CR`), spanning 10 distinct 3D chassis archetypes.
+* **6 Primary Weapon Architectures**: `twin`, `angled_twin`, `heavy_triple`, `quad_rail`, `plasma_fan`, and `hyper_lance`.
+* **Live 3D Hangar & Livery Customization**: Inspect fighters in 3D and customize paint presets, squadron emblems, hull decals, plasma glow colors, and wing callsigns.
+
+### 4. Tactical Arsenal, AI Wingmen & Orbital Armory
+* **Autonomous AI Wingmen (`VIPER-2` & `SPECTRE-3`)**: Deploy port and starboard wingmen and switch formations mid-combat between **Escort** (`ESCORT`), **Intercept** (`INTERCEPT`), and **Defense** (`DEFENSE`).
+* **Secondary Weapons & Overdrive**: Launch homing seeker missiles, channel a continuous GLSL **Hyper-Ion Laser Beam**, and ignite **Overdrive** surge mode.
+* **9 Orbital Armory Upgrade Tracks**: Invest earned credits (`CR`) into `fireRate`, `weaponPower`, `laserBeam`, `missilePod`, `wingmen`, `thrusters`, `hull`, `shieldCore`, and `overdriveAmp`.
+* **Consumable Field Ordnance & Combat Drops**: Equip and deploy `hull_patch`, `shield_cell`, and `overdrive_core` charges, plus collect mid-wave drops (`rapid_fire`, `triple_spread`, `shield`, `repair`, `overdrive`) while dodging or shattering asteroid hazards.
+
+### 5. Dual 3D Cameras, Custom Shaders & Audio Engine
+* **Chase & First-Person Cockpit Cameras**: Toggle seamlessly between tactical third-person chase view and an immersive cockpit canopy equipped with live holographic MFDs and tactical radar.
+* **Post-Processing & Custom GLSL Shaders**: Powered by Three.js `EffectComposer`, `UnrealBloomPass`, instanced particle bursts, and custom shaders for the laser beam rig, boss plasma core, hexagonal energy shields, and spatial rifts.
+* **Dual-Track Soundtrack & Procedural SFX**: Plays `Perimeter_Breached` on the title screen, switches to `Ostinato_of_Engagement` during active combat, and synthesizes weapon fire, missiles, explosions, and proximity alerts in real time via the Web Audio API.
+
+### 6. Bounties, Dispatch Missions & Global Leaderboard
+* **Daily Bounties & Special Dispatch Missions**: Earn bonus credits through rotating objectives and mission contracts.
+* **Cloud Leaderboard**: Sign in with Google to sync and compete on the Firebase Cloud Firestore global high-score and survival leaderboard, alongside local Express server support.
+
+### 7. Web & Windows Desktop Editions
+* **Play Live in Browser**: Hosted via GitHub Actions on GitHub Pages with responsive desktop keyboard/mouse and touch controls.
+* **Native Windows Desktop App**: Packaged with Electron (`electron/main.cjs`) supporting both Windows NSIS installer (`nsis`) and portable directory (`dir`) builds.
 
 ---
 
@@ -80,6 +116,7 @@ All bindings can be customized in the in-game **Controls** panel.
 * **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4
 * **3D Rendering**: Three.js (`EffectComposer`, `UnrealBloomPass`, custom GLSL shaders, instanced particles)
 * **Audio**: HTML5 Audio background tracks + procedural Web Audio API SFX engine
+* **Desktop Packaging**: Electron (`electron/main.cjs` with `nsis` and `dir` Windows targets)
 * **Backend / Leaderboard**: Express (local/production server) & Firebase Auth / Cloud Firestore
 
 ---
