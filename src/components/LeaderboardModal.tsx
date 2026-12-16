@@ -93,6 +93,31 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   const pilotRank = getPilotLevelFromXp(pilotXp);
   const shipSpec = getShipSpec(selectedShip);
 
+  const formatSignInError = (err: unknown): string => {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : '';
+    if (code === 'auth/unauthorized-domain') {
+      return `Domain "${window.location.hostname}" is not authorized in Firebase Authentication settings.`;
+    }
+    if (code === 'auth/popup-blocked') {
+      return 'Sign-in popup was blocked by your browser. Please allow popups for this site and retry.';
+    }
+    return 'Google sign-in was cancelled or blocked by your browser.';
+  };
+
+  const formatPublishError = (err: unknown): string => {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('Quota exceeded')) {
+      return 'Daily Firestore write quota reached — resets at midnight Pacific.';
+    }
+    if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+      return 'Firestore rejected the write (Missing or insufficient permissions). Verify Firestore rules are published.';
+    }
+    return 'Could not publish your score right now. Check connection and try again.';
+  };
+
   const handleSignIn = async () => {
     setErrorMsg(null);
     setStatusMsg(null);
@@ -104,8 +129,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         onUpdateCallsign(clean);
       }
       setStatusMsg('Signed in with Google. You can now publish your best campaign score & survival time.');
-    } catch {
-      setErrorMsg('Google sign-in was cancelled or blocked by your browser.');
+    } catch (err) {
+      setErrorMsg(formatSignInError(err));
     }
   };
 
@@ -137,18 +162,17 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         shipId: shipSpec.id,
       });
       await loadEntries();
-      setStatusMsg(
-        res.updated
-          ? `Published ${cleanCallsign} to the Global Leaderboard!`
-          : `Global record for ${cleanCallsign} is already up to date.`,
-      );
+      if (!res.entry) {
+        setErrorMsg('A verified Google email is required to publish scores to the leaderboard.');
+      } else {
+        setStatusMsg(
+          res.updated
+            ? `Published ${cleanCallsign} to the Global Leaderboard!`
+            : `Global record for ${cleanCallsign} is already up to date.`,
+        );
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      setErrorMsg(
-        msg.includes('Quota exceeded')
-          ? 'Daily Firestore write quota reached — resets at midnight Pacific.'
-          : 'Could not publish your score right now. Check connection and try again.',
-      );
+      setErrorMsg(formatPublishError(err));
     } finally {
       setSyncing(false);
     }

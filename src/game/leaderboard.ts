@@ -169,7 +169,18 @@ export async function submitPilotLeaderboardScore(
       existingData = existingSnap.data();
     }
   } catch (error) {
-    handleFirestoreError(error, OperationType.GET, docPath);
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    const msg = error instanceof Error ? error.message : String(error);
+    const isPermissionDenied =
+      code === 'permission-denied' || msg.includes('Missing or insufficient permissions');
+    if (!isPermissionDenied) {
+      handleFirestoreError(error, OperationType.GET, docPath);
+    }
+    // `allow get` rules checking `resource.data.isPublic == true` fail when the doc does not
+    // exist yet (`resource == null`); fall through to `setDoc` (`allow create`).
   }
 
   const prevScore = typeof existingData?.campaignScore === 'number' ? existingData.campaignScore : 0;

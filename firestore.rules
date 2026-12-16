@@ -87,7 +87,10 @@ service cloud.firestore {
 
     // Global online high-score & survival leaderboard (zero PII)
     match /leaderboardEntries/{pilotId} {
-      allow get: if isValidId(pilotId) && existing().isPublic == true;
+      allow get: if isValidId(pilotId) && (
+        (isSignedIn() && pilotId == request.auth.uid && resource == null) ||
+        (resource != null && existing().isPublic == true)
+      );
       allow list: if existing().isPublic == true;
 
       allow create: if isVerifiedUser()
