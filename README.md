@@ -26,6 +26,26 @@
 
 ---
 
+## How the Classic 2D Game Was Converted into 3D
+
+| Classic 2D Space Invaders | Adaptive Alien Invasion 3D |
+| :---: | :---: |
+| ![Classic 2D Space Invaders](docs/screenshots/classic-2d-space-invaders.png) | ![3D Space Combat](docs/screenshots/combat-wingmen.jpg) |
+
+1. **2D `(X, Y)` Playfield → 3D `(X, Z)` Orbital Corridor (`src/game/engine.ts`, `src/game/types.ts`)**
+   * Horizontal player strafing maps to `X` (`±20.5` world units) and enemy advancement maps to depth `Z` (marching from `-22` toward the defense line at `Z = 14.5`).
+   * The `Y` axis adds 3D hover elevation, ship banking/roll, hit recoil, and curved Hunter dive-strafe arcs (`computeDiveStrafePose`), while keeping fair, responsive 2D circle collision (`checkCircleCollision2D`) on the `(X, Z)` tactical plane.
+2. **Flat Pixel Sprites → Procedural 3D Models & GLSL Shaders (`src/game/models.ts`, `src/game/shaders.ts`)**
+   * Static bitmap sprites are replaced by procedural Three.js starfighters (`ExtrudeGeometry`, multi-tier hulls, dynamic decal/emblem textures) and role-distinct 3D alien classes (**Hunter**, **Dodger**, **Commander**, and **Act Boss Dreadnoughts**).
+   * Custom GLSL shaders render the continuous **Hyper-Ion Laser Beam**, Boss magma cores, hexagonal energy barrier domes, and singularity warp-rifts, enhanced with selective HDR **Unreal Bloom**.
+3. **Static Black Backdrop → Living 3D Space Environment & Dual Cameras (`src/game/spaceEnvironment.ts`, `src/game/engine.ts`)**
+   * Replaced the flat black 2D background with a cosmic nebula skybox, orbiting Earth and exoplanets, rushing star-streaks, and parallax asteroids.
+   * Added switchable **3rd-Person Chase** and **1st-Person Cockpit** (`[V]`) cameras with holographic 3D radar and live MFD telemetry.
+4. **Fixed 2D March → On-Device Adaptive AI & Wingmen (`src/game/alienCore.ts`, `src/game/wingmen.ts`)**
+   * Instead of purely scripted left-right row marching, **ALIEN CORE** tracks player lanes, drift bias, and fire cadence locally in real time to shift formations (`TWIN_PINCER`, `V_WEDGE`, `DIAMOND_PHALANX`), lead shots, and coordinate flanking dives alongside autonomous AI wingmen (`VIPER-2` & `SPECTRE-3`).
+
+---
+
 ## Features
 
 * **ALIEN CORE On-Device Adaptive AI**: Tracks your lane preference, directional drift, strafe cadence, fire rate, and accuracy in real time (with zero external AI API calls) to switch dynamically across 3 adaptation stages and 8 tactical doctrines (`CLASSIC_MARCH`, `DIRECTION_TRAP`, `ANTI_CAMP_PRESSURE`, `EVASIVE_SCATTER`, `PINCER_ENVELOPMENT`, `PREDICTIVE_SYNC`, `MERCY_CALIBRATION`, `APEX_OVERCLOCK`).
