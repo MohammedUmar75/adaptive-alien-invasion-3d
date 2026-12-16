@@ -16,9 +16,13 @@
 | :---: | :---: |
 | ![Cockpit HUD](docs/screenshots/cockpit-hud.jpg) | ![Boss Laser Battle](docs/screenshots/boss-laser.jpg) |
 
-| 100-Ship Hangar & Livery Studio |
-| :---: |
-| ![Hangar & Livery Studio](docs/screenshots/hangar-livery.jpg) |
+| Cockpit Banking & Plasma Fire | Cockpit Boss Laser Engagement |
+| :---: | :---: |
+| ![Cockpit Combat](docs/screenshots/cockpit-combat.jpg) | ![Cockpit Boss Laser](docs/screenshots/cockpit-boss-laser.jpg) |
+
+| Cockpit Missile Lock & 3D Holo-Radar | 100-Ship Hangar & Livery Studio |
+| :---: | :---: |
+| ![Cockpit Missile Lock](docs/screenshots/cockpit-missile-lock.jpg) | ![Hangar & Livery Studio](docs/screenshots/hangar-livery.jpg) |
 
 ---
 
